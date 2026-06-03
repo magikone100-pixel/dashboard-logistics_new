@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Цифровая Логистика — Приморский край</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; font-size: 14px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ===== THEME TOKENS ===== */
+[data-theme="light"] {
+  --bg: #F0F4F8;
+  --surface: #FFFFFF;
+  --surface2: #F4F6F9;
+  --border: #DDE3EC;
+  --text: #1A2B3C;
+  --text-muted: #5A6A7A;
+  --text-faint: #9AAABB;
+  --navy: #1A3A5C;
+  --teal: #1B7A8A;
+  --gold: #C89A10;
+  --rust: #A84B2F;
+  --green: #377A1C;
+  --shadow: 0 1px 3px rgba(26,58,92,0.08);
+  --shadow-hover: 0 4px 14px rgba(26,58,92,0.13);
+  --sidebar-bg: #1A3A5C;
+  --sidebar-text: #C8D8E8;
+  --sidebar-active: #FFFFFF;
+  --sidebar-active-bg: rgba(255,255,255,0.15);
+  --sidebar-hover: rgba(255,255,255,0.08);
+}
+[data-theme="dark"] {
+  --bg: #0F1923;
+  --surface: #162030;
+  --surface2: #1C2A3A;
+  --border: #243040;
+  --text: #D0DDE8;
+  --text-muted: #7090A8;
+  --text-faint: #405060;
+  --navy: #4A90C8;
+  --teal: #3ABED4;
+  --gold: #F0C040;
+  --rust: #E07050;
+  --green: #60C040;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-hover: 0 4px 14px rgba(0,0,0,0.4);
+  --sidebar-bg: #0C1520;
+  --sidebar-text: #8090A0;
+  --sidebar-active: #D0E8FF;
+  --sidebar-active-bg: rgba(74,144,200,0.2);
+  --sidebar-hover: rgba(255,255,255,0.05);
+}
+
+/* ===== LAYOUT ===== */
+.app { display: flex; height: 100dvh; overflow: hidden; }
+
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--sidebar-bg);
+  display: flex; flex-direction: column;
+  overflow-y: auto; overscroll-behavior: contain;
+  transition: width 0.25s ease;
+}
+.sidebar.collapsed { width: 56px; min-width: 56px; }
+
+.sidebar-logo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 14px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-logo svg { flex-shrink: 0; }
+.sidebar-logo-text { overflow: hidden; }
+.sidebar-logo-text .title { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
+.sidebar-logo-text .sub { font-size: 10px; color: var(--sidebar-text); white-space: nowrap; }
+.sidebar.collapsed .sidebar-logo-text { display: none; }
+
+.sidebar-section-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: rgba(255,255,255,0.3);
+  padding: 14px 14px 4px;
+}
+.sidebar.collapsed .sidebar-section-label { display: none; }
+
+nav ul { list-style: none; padding: 4px 8px; }
+nav ul li { margin-bottom: 2px; }
+nav ul li a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 7px;
+  color: var(--sidebar-text); font-size: 12px; font-weight: 500;
+  cursor: pointer; text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap; overflow: hidden;
+}
+nav ul li a:hover { background: var(--sidebar-hover); color: #fff; }
+nav ul li a.active { background: var(--sidebar-active-bg); color: var(--sidebar-active); }
+nav ul li a .nav-icon { flex-shrink: 0; width: 16px; height: 16px; }
+nav ul li a .nav-label { overflow: hidden; text-overflow: ellipsis; }
+.sidebar.collapsed nav ul li a .nav-label { display: none; }
+
+.sidebar-footer {
+  margin-top: auto; padding: 12px 14px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 10px; color: var(--sidebar-text); line-height: 1.6;
+}
+.sidebar-footer strong { color: rgba(255,255,255,0.7); display: block; }
+.sidebar.collapsed .sidebar-footer { display: none; }
+
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.topbar-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.topbar-sub { font-size: 11px; color: var(--text-muted); }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.topbar-date { font-size: 11px; color: var(--text-muted); }
+
+.btn-icon {
+  background: none; border: 1px solid var(--border);
+  border-radius: 7px; padding: 6px 8px; cursor: pointer;
+  color: var(--text-muted); font-size: 14px;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-icon:hover { background: var(--surface2); color: var(--text); }
+
+.content { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px; }
+
+/* ===== PAGES ===== */
+.page { display: none; }
+.page.active { display: block; }
+
+.page-header { margin-bottom: 18px; }
+.page-header h1 { font-size: 16px; font-weight: 700; color: var(--text); }
+.page-header p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.18s;
+}
+.card:hover { box-shadow: var(--shadow-hover); }
+.card-pad { padding: 16px; }
+.card-header { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.card-header .section-label { margin-bottom: 0; }
+
+.section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px;
+}
+
+/* ===== KPI GRID ===== */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.kpi-card { padding: 14px 16px; }
+.kpi-label { font-size: 11px; color: var(--text-muted); line-height: 1.3; margin-bottom: 6px; }
+.kpi-value { font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.kpi-delta { font-size: 11px; font-weight: 600; margin-top: 4px; }
+.kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+.up { color: var(--green); }
+.down { color: var(--rust); }
+
+/* ===== CHART GRID ===== */
+.chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.chart-grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 18px; }
+.chart-wrap { position: relative; padding: 16px; }
+.chart-wrap canvas { max-height: 260px; }
+
+/* ===== TABS ===== */
+.tab-row { display: flex; gap: 4px; margin-bottom: 16px; }
+.tab-btn {
+  padding: 7px 18px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text-muted);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.tab-btn:hover:not(.active) { background: var(--border); color: var(--text); }
+
+/* ===== SCENARIO TOGGLE ===== */
+.scenario-row { display: flex; gap: 4px; align-items: center; }
+.scenario-btn {
+  padding: 5px 14px; border-radius: 6px; border: none;
+  font-size: 11px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+}
+.scenario-btn:not(.active) { opacity: 0.45; filter: grayscale(0.4); }
+.scenario-btn.pess { background: #A84B2F; color: #fff; }
+.scenario-btn.base { background: #1B7A8A; color: #fff; }
+.scenario-btn.opti { background: #377A1C; color: #fff; }
+
+/* ===== TABLE ===== */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead tr { background: var(--surface2); }
+th { padding: 9px 12px; text-align: right; font-weight: 600; color: var(--text-muted); white-space: nowrap; font-size: 11px; }
+th:first-child { text-align: left; }
+td { padding: 8px 12px; text-align: right; color: var(--text); border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td:first-child { text-align: left; }
+tr:hover td { background: var(--surface2); }
+.td-total { font-weight: 700; }
+tr.total-row td { font-weight: 700; background: var(--surface2); border-top: 2px solid var(--border); }
+.td-pos { color: var(--green); font-weight: 700; }
+.td-neg { color: var(--rust); }
+
+/* ===== INVEST CARDS ===== */
+.invest-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 18px; }
+.invest-card { padding: 14px 16px; border-left: 4px solid; }
+.invest-card .ic-scenario { font-size: 12px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+.invest-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; }
+.invest-row .ir-label { color: var(--text-muted); }
+.invest-row .ir-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ===== SWOT ===== */
+.swot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.swot-card { padding: 14px 16px; border-radius: 10px; border: 1px solid; }
+.swot-card.S { background: #f0faf0; border-color: #b8e0b8; }
+.swot-card.W { background: #fff4f0; border-color: #f0c0b0; }
+.swot-card.O { background: #f0f4ff; border-color: #b8c8f0; }
+.swot-card.T { background: #fffbf0; border-color: #f0e0a0; }
+[data-theme="dark"] .swot-card.S { background: #0f2510; border-color: #2a5a2a; }
+[data-theme="dark"] .swot-card.W { background: #251008; border-color: #5a2010; }
+[data-theme="dark"] .swot-card.O { background: #0a1528; border-color: #1a3060; }
+[data-theme="dark"] .swot-card.T { background: #1e1800; border-color: #504010; }
+.swot-card .swot-title { font-size: 12px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.swot-card.S .swot-title { color: #2a7a2a; }
+.swot-card.W .swot-title { color: #a03010; }
+.swot-card.O .swot-title { color: #1a40a0; }
+.swot-card.T .swot-title { color: #906000; }
+[data-theme="dark"] .swot-card.S .swot-title { color: #60d060; }
+[data-theme="dark"] .swot-card.W .swot-title { color: #e07050; }
+[data-theme="dark"] .swot-card.O .swot-title { color: #6090e0; }
+[data-theme="dark"] .swot-card.T .swot-title { color: #d0b040; }
+.swot-card ul { list-style: none; }
+.swot-card ul li { font-size: 11px; color: var(--text); margin-bottom: 5px; padding-left: 16px; position: relative; line-height: 1.4; }
+.swot-card ul li::before { content: attr(data-n); position: absolute; left: 0; font-weight: 700; font-size: 10px; color: var(--text-muted); }
+
+/* ===== PEST ===== */
+.pest-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 16px; }
+.pest-stat { padding: 12px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border); }
+.pest-stat .ps-label { font-size: 10px; font-weight: 700; margin-bottom: 8px; }
+.pest-stat .ps-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; color: var(--text-muted); }
+.pest-stat .ps-row span:last-child { font-weight: 700; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+.badge-pos { background: #d4f5d4; color: #2a7a2a; }
+.badge-neg { background: #fde0d8; color: #a03010; }
+.badge-neu { background: #e8e8e8; color: #606060; }
+[data-theme="dark"] .badge-pos { background: #1a3a1a; color: #70d070; }
+[data-theme="dark"] .badge-neg { background: #3a1010; color: #e07050; }
+[data-theme="dark"] .badge-neu { background: #303030; color: #909090; }
+
+/* ===== MAP SVG ===== */
+.map-wrap { padding: 16px; }
+.map-wrap svg { width: 100%; height: auto; max-height: 400px; }
+
+/* ===== CORRIDOR CARDS ===== */
+.corridor-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 18px; }
+.corridor-card { padding: 14px; }
+.cc-name { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.cc-row { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+.cc-row span { color: var(--text); font-weight: 500; }
+.status-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+.s-active  { background: #d4f5d4; color: #2a7a2a; }
+.s-dev     { background: #dce8ff; color: #1a40a0; }
+.s-build   { background: #fff5cc; color: #906000; }
+.s-hub     { background: #eddcff; color: #5a10a0; }
+[data-theme="dark"] .s-active  { background: #1a3a1a; color: #60d060; }
+[data-theme="dark"] .s-dev     { background: #1a2a4a; color: #6090e0; }
+[data-theme="dark"] .s-build   { background: #2a2000; color: #d0b040; }
+[data-theme="dark"] .s-hub     { background: #2a1040; color: #c090e0; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <rect x="2" y="2" width="24" height="24" rx="5" fill="#4A90C8"/>
+      <path d="M14 6L20 11H18V16H10V11H8L14 6Z" fill="white"/>
+      <rect x="11" y="17" width="6" height="5" rx="1" fill="#F0C040"/>
+    </svg>
+    <div class="sidebar-logo-text">
+      <div class="title">Цифровая Логистика</div>
+      <div class="sub">Приморский край</div>
+    </div>
+  </div>
+  <div class="sidebar-section-label">Аналитика</div>
+  <nav>
+    <ul>
+      <li><a href="#" class="active" onclick="showPage('overview',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+        <span class="nav-label">Инвестиционный обзор</span></a></li>
+      <li><a href="#" onclick="showPage('finance',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="3" height="11"/><rect x="6" y="7" width="3" height="8"/><rect x="11" y="2" width="3" height="13"/></svg>
+        <span class="nav-label">CAPEX / OPEX</span></a></li>
+      <li><a href="#" onclick="showPage('scenarios',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,12 5,7 9,9 15,3"/></svg>
+        <span class="nav-label">Сценарии выручки</span></a></li>
+      <li><a href="#" onclick="showPage('export',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 Q8 2 14 10"/><circle cx="8" cy="12" r="2"/></svg>
+        <span class="nav-label">Экспортный потенциал</span></a></li>
+      <li><a href="#" onclick="showPage('infra',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="3" cy="13" r="1.5"/><circle cx="13" cy="3" r="1.5"/><circle cx="13" cy="13" r="1.5"/><line x1="4.5" y1="12.5" x2="12" y2="4"/><line x1="12" y1="12" x2="4.5" y2="12.5"/></svg>
+        <span class="nav-label">Инфраструктура</span></a></li>
+      <li><a href="#" onclick="showPage('strategic',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="3"/><line x1="8" y1="2" x2="8" y2="5"/><line x1="8" y1="11" x2="8" y2="14"/></svg>
+        <span class="nav-label">SWOT / PEST</span></a></li>
+    </ul>
+  </nav>
+  <div class="sidebar-footer">
+    <strong>Интерактивный дашборд</strong>
+    Цифровая логистика Приморского края
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn-icon" onclick="toggleSidebar()" title="Меню">☰</button>
+      <div>
+        <div class="topbar-title" id="topbar-title">Инвестиционный обзор</div>
+        <div class="topbar-sub">Финансово-стратегический анализ · Приморский край</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-icon" onclick="toggleTheme()" title="Сменить тему" id="theme-btn">🌙</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ===== ОБЗОР ===== -->
+    <div class="page active" id="page-overview">
+      <div class="page-header">
+        <h1>Инвестиционный обзор</h1>
+        <p>Цифровая логистика Приморского края · прогноз 2026–2030</p>
+      </div>
+
+      <div class="section-label">Региональная экономика</div>
+      <div class="kpi-grid">
+        <div class="card kpi-card"><div class="kpi-label">ВРП Приморского края</div><div class="kpi-value">2,3 трлн ₽</div><div class="kpi-delta up">↑ +2%</div><div class="kpi-sub">год к году</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Грузооборот порта Владивосток</div><div class="kpi-value">37,9 млн т</div><div class="kpi-delta up">↑ +10,8 %</div><div class="kpi-sub">год к году</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Доля КНР в торгообороте</div><div class="kpi-value">68,7 %</div><div class="kpi-delta" style="color:var(--text-muted)">— крупнейший партнёр</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Прогноз МТК к 2030</div><div class="kpi-value">45 млн т</div><div class="kpi-delta up">↑ +19%</div><div class="kpi-sub">vs 37,9 млн т</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Инвестиции ТОР/СПВ</div><div class="kpi-value">~1 трлн ₽</div><div class="kpi-sub">накоплено</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Внешнеторговый оборот</div><div class="kpi-value">&gt;13 млрд долл. США</div><div class="kpi-sub">в год</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Готовность к цифровизации</div><div class="kpi-value">&gt;60%</div><div class="kpi-sub">предприятий отрасли</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Рост автоперевозок</div><div class="kpi-value">+26,9 %</div><div class="kpi-delta up">↑ год к году</div></div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="card">
+          <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+            <div class="section-label">Выручка и затраты (млн ₽)</div>
+            <div class="scenario-row">
+              <button class="scenario-btn pess" onclick="switchScenario('pess')">Пессим.</button>
+              <button class="scenario-btn base active" onclick="switchScenario('base')">Базовый</button>
+              <button class="scenario-btn opti" onclick="switchScenario('opti')">Оптим.</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="section-label">Маржинальность, базовый (%)</div></div>
+          <div class="chart-wrap"><canvas id="chartMargin"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-label">Инвестиционные показатели</div>
+      <div class="invest-grid">
+        <div class="card invest-card" style="border-color:#A84B2F">
+          <div class="ic-scenario">Пессимистичный</div>
+          <div class="invest-row"><span class="ir-label">NPV (17 %)</span><span class="ir-value down">−468,7 млн ₽</span></div>
+          <div class="invest-row"><span class="ir-label">IRR</span><span class="ir-value">н/д</span></div>
+          <div class="invest-row"><span class="ir-label">Окупаемость</span><span class="ir-value">&gt;5 лет</span></div>
+        </div>
+        <div class="card invest-card" style="border-color:#1B7A8A">
+          <div class="ic-scenario">Базовый</div>
+          <div class="invest-row"><span class="ir-label">NPV (17 %)</span><span class="ir-value" style="color:var(--gold)">−4,3 млн ₽</span></div>
+          <div class="invest-row"><span class="ir-label">IRR</span><span class="ir-value">16,5 %</span></div>
+          <div class="invest-row"><span class="ir-label">Окупаемость</span><span class="ir-value">2030 (5 лет)</span></div>
+        </div>
+        <div class="card invest-card" style="border-color:#377A1C">
+          <div class="ic-scenario">Оптимистичный</div>
+          <div class="invest-row"><span class="ir-label">NPV (17 %)</span><span class="ir-value up">+507,6 млн ₽</span></div>
+          <div class="invest-row"><span class="ir-label">IRR</span><span class="ir-value up">74,2 %</span></div>
+          <div class="invest-row"><span class="ir-label">Окупаемость</span><span class="ir-value up">2028 (3 года)</span></div>
+        </div>
+      </div>
+
+      <div class="card card-pad" style="margin-bottom:18px;border-left:5px solid var(--green)">
+        <div class="section-label">Рекомендуемый сценарий</div>
+        <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:8px">Оптимистичный сценарий</div>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.6">
+          Положительный NPV (+507,6 млн руб.), IRR = 74,2 %, окупаемость проекта достигается в 2028 году.
+        </div>
+      </div>
+
+      <div class="card card-pad" style="margin-bottom:18px">
+        <div class="section-label">Инвестиционный вывод</div>
+        <div style="font-size:12px;line-height:1.7;color:var(--text)">
+          Анализ сценариев показывает, что базовый сценарий находится вблизи порога инвестиционной эффективности
+          (NPV = −4,3 млн руб., IRR = 16,5 %). Наиболее привлекательным является оптимистичный сценарий,
+          при котором достигается положительное значение NPV (+507,6 млн руб.), внутренняя норма доходности
+          составляет 74,2 %, а срок окупаемости сокращается до 3 лет. Основными драйверами роста выступают
+          увеличение контейнерооборота, расширение экспортного потенциала и внедрение цифровых логистических решений.
+        </div>
+      </div>
+
+      <div class="section-label">Сводная оценка проекта</div>
+      <div class="kpi-grid">
+        <div class="card kpi-card"><div class="kpi-label">Рекомендуемый сценарий</div><div class="kpi-value" style="font-size:16px;color:var(--green)">Оптимистичный</div><div class="kpi-sub">наиболее устойчивый результат</div></div>
+        <div class="card kpi-card"><div class="kpi-label">NPV</div><div class="kpi-value up">+507,6</div><div class="kpi-sub">млн руб.</div></div>
+        <div class="card kpi-card"><div class="kpi-label">IRR</div><div class="kpi-value up">74,2 %</div><div class="kpi-sub">выше ставки дисконтирования</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Окупаемость</div><div class="kpi-value up">2028</div><div class="kpi-sub">3 года</div></div>
+      </div>
+
+      <div class="card card-pad" style="margin-bottom:18px">
+        <div class="section-label">Итоговая оценка</div>
+        <p style="line-height:1.8;font-size:12px;color:var(--text)">
+          Проведённый анализ показывает, что реализация проекта наиболее эффективна в рамках оптимистичного сценария развития.
+          При данном варианте обеспечивается положительный чистый дисконтированный доход, высокая внутренняя норма доходности
+          и ускоренное достижение точки окупаемости. Основными факторами роста являются увеличение контейнерооборота,
+          развитие экспортного потенциала и модернизация транспортно-логистической инфраструктуры региона.
+        </p>
+      </div>
+
+      <div class="card card-pad" style="margin-bottom:18px;border-left:5px solid var(--navy)">
+        <div class="section-label">Управленческая рекомендация</div>
+        <p style="line-height:1.8;font-size:12px;color:var(--text)">
+          Проект целесообразно рассматривать к реализации при условии контроля CAPEX на начальном этапе,
+          поэтапного внедрения цифровых логистических решений и ориентации на рост экспортных потоков в направлении стран АТР.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- ===== CAPEX/OPEX ===== -->
+    <div class="page" id="page-finance">
+      <div class="page-header"><h1>CAPEX / OPEX</h1><p>Инвестиционные и операционные затраты 2026–2030</p></div>
+      <div class="kpi-grid">
+        <div class="card kpi-card"><div class="kpi-label">CAPEX итого (5 лет)</div><div class="kpi-value">405,9</div><div class="kpi-sub">млн ₽</div></div>
+        <div class="card kpi-card"><div class="kpi-label">OPEX итого (5 лет)</div><div class="kpi-value">1 426</div><div class="kpi-sub">млн ₽</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Пик CAPEX</div><div class="kpi-value">264</div><div class="kpi-sub">млн ₽ (2026)</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Крупнейшая статья OPEX</div><div class="kpi-value" style="font-size:15px">Персонал</div><div class="kpi-sub">852 млн ₽ (59,7 %)</div></div>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchFinTab('capex',this)">CAPEX</button>
+        <button class="tab-btn" onclick="switchFinTab('opex',this)">OPEX</button>
+      </div>
+      <div class="chart-grid-3" id="fin-charts">
+        <div class="card"><div class="card-header"><div class="section-label" id="fin-bar-label">CAPEX по статьям (млн ₽)</div></div><div class="chart-wrap"><canvas id="chartFinBar"></canvas></div></div>
+        <div class="card"><div class="card-header"><div class="section-label" id="fin-pie-label">Структура CAPEX (5 лет)</div></div><div class="chart-wrap" style="display:flex;align-items:center;justify-content:center"><canvas id="chartFinPie" style="max-height:220px;max-width:220px"></canvas></div></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header"><div class="section-label" id="fin-table-label">Детальная таблица CAPEX (млн ₽)</div></div>
+        <div class="table-wrap"><table id="finTable"></table></div>
+      </div>
+    </div>
+
+    <!-- ===== СЦЕНАРИИ ===== -->
+    <div class="page" id="page-scenarios">
+      <div class="page-header"><h1>Сценарии выручки и окупаемости</h1><p>Три финансовых сценария · прогноз 2026–2030</p></div>
+      <div class="invest-grid" style="margin-bottom:18px">
+        <div class="card invest-card" style="border-color:#A84B2F"><div class="ic-scenario">Пессимистичный · CAGR ~40 %</div><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;line-height:1.4">Медленное внедрение, ограниченный спрос. Не достигает безубыточности за 5 лет.</div><div class="invest-row"><span class="ir-label">NPV</span><span class="ir-value down">−468,7 млн ₽</span></div><div class="invest-row"><span class="ir-label">IRR</span><span class="ir-value">н/д</span></div><div class="invest-row"><span class="ir-label">Окупаемость</span><span class="ir-value">&gt;5 лет</span></div></div>
+        <div class="card invest-card" style="border-color:#1B7A8A"><div class="ic-scenario">Базовый · CAGR ~45 %</div><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;line-height:1.4">Умеренный рост, выход на безубыточность к 2028. Среднерыночные темпы.</div><div class="invest-row"><span class="ir-label">NPV</span><span class="ir-value" style="color:var(--gold)">−4,3 млн ₽</span></div><div class="invest-row"><span class="ir-label">IRR</span><span class="ir-value">16,5 %</span></div><div class="invest-row"><span class="ir-label">Окупаемость</span><span class="ir-value">2030 (5 лет)</span></div></div>
+        <div class="card invest-card" style="border-color:#377A1C"><div class="ic-scenario">Оптимистичный · CAGR ~48 %</div><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;line-height:1.4">Ускоренное внедрение TMS/WMS, активный выход на рынки АТР.</div><div class="invest-row"><span class="ir-label">NPV</span><span class="ir-value up">+507,6 млн ₽</span></div><div class="invest-row"><span class="ir-label">IRR</span><span class="ir-value up">74,2 %</span></div><div class="invest-row"><span class="ir-label">Окупаемость</span><span class="ir-value up">2028 (3 года)</span></div></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header"><div class="section-label">Динамика выручки по сценариям vs затраты (млн ₽)</div></div>
+        <div class="chart-wrap"><canvas id="chartAllScenarios" style="max-height:300px"></canvas></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header"><div class="section-label">Маржинальность (базовый сценарий, %)</div></div>
+        <div class="chart-wrap"><canvas id="chartMargin2" style="max-height:220px"></canvas></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header"><div class="section-label">Сводная таблица выручки (млн ₽)</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Сценарий</th><th>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th><th>CAGR</th></tr></thead>
+            <tbody>
+              <tr><td>Пессимистичный</td><td>105</td><td>170</td><td>250</td><td>330</td><td>400</td><td style="color:#A84B2F;font-weight:700">~40 %</td></tr>
+              <tr><td>Базовый</td><td>155</td><td>265</td><td>410</td><td>555</td><td>690</td><td style="color:#1B7A8A;font-weight:700">~45 %</td></tr>
+              <tr><td>Оптимистичный</td><td>210</td><td>375</td><td>590</td><td>800</td><td>1 000</td><td style="color:#377A1C;font-weight:700">~48 %</td></tr>
+              <tr class="total-row"><td>Затраты (CAPEX+OPEX)</td><td>490.0</td><td>310.8</td><td>324.3</td><td>342.6</td><td>364,2</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ЭКСПОРТ ===== -->
+    <div class="page" id="page-export">
+      <div class="page-header"><h1>Экспортный потенциал</h1><p>Прирост при внедрении автоматизированных систем · 2026–2030</p></div>
+      <div class="kpi-grid">
+        <div class="card kpi-card"><div class="kpi-label">Экспортный потенциал к 2030 (с авт.)</div><div class="kpi-value">27,5</div><div class="kpi-delta up">↑ млн. долл. США</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Без автоматизации к 2030</div><div class="kpi-value">13,0</div><div class="kpi-sub">млн. долл. США</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Контейнерооборот с авт. к 2030</div><div class="kpi-value">270</div><div class="kpi-delta up">↑ тыс. TEU</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Максимальный прирост от авт.</div><div class="kpi-value">+113 %</div><div class="kpi-sub">2029 г.</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="card"><div class="card-header"><div class="section-label">Экспортный потенциал АТР (млн. долл. США)</div></div><div class="chart-wrap"><canvas id="chartExport"></canvas></div></div>
+        <div class="card"><div class="card-header"><div class="section-label">Контейнерооборот (тыс. TEU)</div></div><div class="chart-wrap"><canvas id="chartContainer"></canvas></div></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header"><div class="section-label">Таблица прироста экспортного потенциала</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Показатель</th><th>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th></tr></thead>
+            <tbody>
+              <tr><td>Без автоматизации (млн. долл. США)</td><td>0</td><td>1,8</td><td>4,2</td><td>7,5</td><td>13,0</td></tr>
+              <tr><td>С автоматизацией (млн. долл. США)</td><td class="td-pos">0</td><td class="td-pos">3,2</td><td class="td-pos">8,5</td><td class="td-pos">16,0</td><td class="td-pos">27,5</td></tr>
+              <tr class="total-row"><td>Прирост (%)</td><td>—</td><td class="td-pos">+78 %</td><td class="td-pos">+102 %</td><td class="td-pos">+113 %</td><td class="td-pos">+112 %</td></tr>
+              <tr><td>Контейнеры без авт. (тыс. TEU)</td><td>0</td><td>15</td><td>40</td><td>80</td><td>130</td></tr>
+              <tr><td>Контейнеры с авт. (тыс. TEU)</td><td class="td-pos">0</td><td class="td-pos">28</td><td class="td-pos">75</td><td class="td-pos">160</td><td class="td-pos">270</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ИНФРАСТРУКТУРА ===== -->
+    <div class="page" id="page-infra">
+      <div class="page-header"><h1>Инфраструктура и МТК</h1><p>Логистические коридоры и транспортно-логистические центры Приморского края</p></div>
+      <div class="kpi-grid">
+        <div class="card kpi-card"><div class="kpi-label">Грузооборот порта Владивосток</div><div class="kpi-value">37,9 млн т</div><div class="kpi-delta up">↑ +10,8 % г/г</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Прогноз МТК к 2030</div><div class="kpi-value">45 млн т</div><div class="kpi-sub">рост +19%</div></div>
+        <div class="card kpi-card"><div class="kpi-label">ТЛЦ Артём к 2030 (с авт.)</div><div class="kpi-value">270</div><div class="kpi-sub">тыс. TEU</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Протяжённость Транссиба</div><div class="kpi-value">9 289 км</div><div class="kpi-sub">до Москвы</div></div>
+      </div>
+      <div class="card map-wrap" style="margin-bottom:18px">
+        <div class="card-header"><div class="section-label">Схема логистических коридоров Приморского края</div></div>
+        <div style="padding:16px">
+        <svg viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="ag" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#D4A017"/></marker>
+            <marker id="gg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#377A1C"/></marker>
+          </defs>
+          <!-- Primorye region -->
+          <path d="M320,35 L520,35 L558,75 L578,138 L568,198 L558,248 L538,308 L498,358 L458,398 L418,415 L378,405 L358,375 L338,335 L308,285 L298,235 L288,175 L293,115 L308,75 Z" fill="#CBD8E8" stroke="#8098B8" stroke-width="1.5" opacity="0.7"/>
+          <!-- China -->
+          <path d="M95,75 L288,75 L293,115 L298,235 L288,285 L258,305 L198,295 L138,255 L95,195 Z" fill="#E0D8C8" stroke="#B0A890" stroke-width="1" stroke-dasharray="5,3" opacity="0.6"/>
+          <!-- Sea label -->
+          <text x="658" y="195" fill="#8098B8" font-size="12" font-family="sans-serif" text-anchor="middle">Японское</text>
+          <text x="658" y="212" fill="#8098B8" font-size="12" font-family="sans-serif" text-anchor="middle">море</text>
+          <text x="390" y="175" fill="#506880" font-size="11" font-family="sans-serif" text-anchor="middle" font-weight="600">Приморский</text>
+          <text x="390" y="191" fill="#506880" font-size="11" font-family="sans-serif" text-anchor="middle" font-weight="600">край</text>
+          <text x="168" y="195" fill="#807060" font-size="11" font-family="sans-serif" text-anchor="middle">КНР</text>
+          <!-- Port Vladivostok -->
+          <circle cx="498" cy="345" r="13" fill="#1A3A5C" stroke="white" stroke-width="2"/>
+          <circle cx="498" cy="345" r="19" fill="#1A3A5C" stroke="#1A3A5C" stroke-width="1" opacity="0.15"/>
+          <path d="M492,349 L504,349 L502,341 L494,341 Z" fill="white"/>
+          <text x="518" y="340" fill="#1A2B3C" font-size="11" font-family="sans-serif" font-weight="700">Порт</text>
+          <text x="518" y="354" fill="#1A2B3C" font-size="11" font-family="sans-serif" font-weight="700">Владивосток</text>
+          <!-- TLC Artyom -->
+          <rect x="443" y="295" width="10" height="10" rx="2" fill="#D4A017" stroke="white" stroke-width="1.5"/>
+          <text x="458" y="304" fill="#1A2B3C" font-size="10" font-family="sans-serif" font-weight="600">ТЛЦ Артём</text>
+          <!-- Nakhodka -->
+          <circle cx="543" cy="305" r="8" fill="#1B7A8A" stroke="white" stroke-width="1.5"/>
+          <text x="556" y="303" fill="#1A2B3C" font-size="10" font-family="sans-serif">Находка/</text>
+          <text x="556" y="315" fill="#1A2B3C" font-size="10" font-family="sans-serif">Восточный</text>
+          <!-- Posyet -->
+          <circle cx="398" cy="385" r="7" fill="#1B7A8A" stroke="white" stroke-width="1.5"/>
+          <text x="410" y="383" fill="#1A2B3C" font-size="10" font-family="sans-serif">Посьет/</text>
+          <text x="410" y="395" fill="#1A2B3C" font-size="10" font-family="sans-serif">Зарубино</text>
+          <!-- Harbin -->
+          <circle cx="138" cy="125" r="8" fill="#6B4FA0" stroke="white" stroke-width="1.5"/>
+          <text x="153" y="123" fill="#1A2B3C" font-size="11" font-family="sans-serif" font-weight="600">Харбин</text>
+          <text x="153" y="137" fill="#506880" font-size="10" font-family="sans-serif">(КНР)</text>
+          <!-- Hunchun -->
+          <circle cx="178" cy="285" r="7" fill="#6B4FA0" stroke="white" stroke-width="1.5"/>
+          <text x="191" y="284" fill="#1A2B3C" font-size="10" font-family="sans-serif" font-weight="600">Хуньчунь</text>
+          <text x="191" y="296" fill="#506880" font-size="10" font-family="sans-serif">(КНР)</text>
+          <!-- MTK Primorie-1 (Harbin → Nakhodka) -->
+          <path d="M146,125 L238,155 L338,198 L418,245 L543,305" fill="none" stroke="#D4A017" stroke-width="2.5" stroke-dasharray="8,4" marker-end="url(#ag)"/>
+          <text x="325" y="193" fill="#C89A10" font-size="10" font-family="sans-serif" font-weight="700" transform="rotate(-14 325 193)">МТК «Приморье-1»</text>
+          <!-- MTK Primorie-2 (Hunchun → Posyet) -->
+          <path d="M184,285 L248,315 L328,355 L398,385" fill="none" stroke="#377A1C" stroke-width="2.5" stroke-dasharray="8,4" marker-end="url(#gg)"/>
+          <text x="283" y="350" fill="#377A1C" font-size="10" font-family="sans-serif" font-weight="700" transform="rotate(-8 283 350)">МТК «Приморье-2»</text>
+          <!-- Transsib -->
+          <path d="M498,345 L478,275 L448,215 L428,155 L408,95 L388,55 L358,25" fill="none" stroke="#1A3A5C" stroke-width="2"/>
+          <text x="338" y="22" fill="#1A2B3C" font-size="10" font-family="sans-serif" font-weight="600">→ Москва / Европа</text>
+          <text x="430" y="188" fill="#1A3A5C" font-size="9" font-family="sans-serif" font-weight="700" transform="rotate(-68 430 188)">Транссиб</text>
+          <!-- TLC line -->
+          <line x1="448" y1="300" x2="494" y2="345" stroke="#D4A017" stroke-width="1.5" stroke-dasharray="4,2"/>
+          <!-- Legend -->
+          <rect x="8" y="368" width="195" height="48" rx="6" fill="white" stroke="#DDE3EC" stroke-width="1" opacity="0.95"/>
+          <line x1="16" y1="381" x2="36" y2="381" stroke="#D4A017" stroke-width="2.5" stroke-dasharray="5,2"/>
+          <text x="41" y="385" fill="#1A2B3C" font-size="9" font-family="sans-serif">МТК «Приморье-1»</text>
+          <line x1="16" y1="396" x2="36" y2="396" stroke="#377A1C" stroke-width="2.5" stroke-dasharray="5,2"/>
+          <text x="41" y="400" fill="#1A2B3C" font-size="9" font-family="sans-serif">МТК «Приморье-2»</text>
+          <line x1="16" y1="411" x2="36" y2="411" stroke="#1A3A5C" stroke-width="2"/>
+          <text x="41" y="415" fill="#1A2B3C" font-size="9" font-family="sans-serif">Транссибирская магистраль</text>
+        </svg>
+        </div>
+      </div>
+      <div class="section-label">Ключевые транспортные объекты</div>
+      <div class="corridor-grid">
+        <div class="card corridor-card"><div class="cc-name">МТК «Приморье-1»</div><div class="cc-row">От: <span>Харбин (КНР)</span></div><div class="cc-row">До: <span>Находка / Восточный</span></div><div class="cc-row">Протяжённость: <span>850 км</span></div><div style="margin-top:8px"><span class="status-badge s-active">Действующий</span></div></div>
+        <div class="card corridor-card"><div class="cc-name">МТК «Приморье-2»</div><div class="cc-row">От: <span>Хуньчунь (КНР)</span></div><div class="cc-row">До: <span>Посьет / Зарубино</span></div><div class="cc-row">Протяжённость: <span>500 км</span></div><div style="margin-top:8px"><span class="status-badge s-dev">Развитие</span></div></div>
+        <div class="card corridor-card"><div class="cc-name">Порт Владивосток</div><div class="cc-row">Грузооборот: <span>37,9 млн т/год</span></div><div class="cc-row">Прогноз 2030: <span>45 млн т</span></div><div style="margin-top:8px"><span class="status-badge s-hub">Крупнейший узел</span></div></div>
+        <div class="card corridor-card"><div class="cc-name">ТЛЦ Артём</div><div class="cc-row">Мощность с авт.: <span>270 тыс. TEU</span></div><div class="cc-row">CAPEX: <span>96 млн ₽</span></div><div style="margin-top:8px"><span class="status-badge s-build">Строительство</span></div></div>
+        <div class="card corridor-card"><div class="cc-name">Находка / Восточный</div><div class="cc-row">Функция: <span>Терминал МТК-1</span></div><div style="margin-top:8px"><span class="status-badge s-active">Действующий</span></div></div>
+        <div class="card corridor-card"><div class="cc-name">Транссибирская магистраль</div><div class="cc-row">От: <span>Владивосток</span></div><div class="cc-row">До: <span>Москва / ЕС</span></div><div class="cc-row">Протяжённость: <span>9 289 км</span></div><div style="margin-top:8px"><span class="status-badge s-active">Действующий</span></div></div>
+      </div>
+    </div>
+
+    <!-- ===== SWOT/PEST ===== -->
+    <div class="page" id="page-strategic">
+      <div class="page-header"><h1>Стратегический анализ</h1><p>SWOT и PEST-анализ цифровой логистики Приморского края</p></div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchStrTab('swot',this)">SWOT-анализ</button>
+        <button class="tab-btn" onclick="switchStrTab('pest',this)">PEST-анализ</button>
+      </div>
+      <div id="swot-section">
+        <div class="swot-grid">
+          <div class="swot-card S"><div class="swot-title"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,8 6,11 13,4"/></svg>Сильные стороны <span style="margin-left:auto;font-size:11px;opacity:0.6">4</span></div><ul><li data-n="1">Выход на рынки АТР</li><li data-n="2">Режимы ТОР и СПВ</li><li data-n="3">Развитая портовая инфраструктура</li><li data-n="4">Международные транспортные коридоры</li></ul></div>
+          <div class="swot-card W"><div class="swot-title"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>Слабые стороны <span style="margin-left:auto;font-size:11px;opacity:0.6">4</span></div><ul><li data-n="1">Дефицит IT-специалистов в регионе</li><li data-n="2">Высокая нагрузка на операционные затраты</li><li data-n="3">Зависимость от узкого круга торговых партнёров</li><li data-n="4">Длительный срок окупаемости при базовом сценарии</li></ul></div>
+          <div class="swot-card O"><div class="swot-title"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,12 8,4 13,12"/></svg>Возможности <span style="margin-left:auto;font-size:11px;opacity:0.6">4</span></div><ul><li data-n="1">Переориентация торговых потоков на Восток</li><li data-n="2">Цифровизация таможенных процедур</li><li data-n="3">Рост контейнерного товарооборота с АТР</li><li data-n="4">Развитие транзитного потенциала через Транссиб</li></ul></div>
+          <div class="swot-card T"><div class="swot-title"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2 L14 13 H2 Z"/><line x1="8" y1="7" x2="8" y2="10"/><circle cx="8" cy="12" r="0.5" fill="currentColor"/></svg>Угрозы <span style="margin-left:auto;font-size:11px;opacity:0.6">4</span></div><ul><li data-n="1">Санкционные и геополитические риски</li><li data-n="2">Конкуренция со стороны портов АТР</li><li data-n="3">Зависимость от иностранного ПО</li><li data-n="4">Рост стоимости IT-компонентов</li></ul></div>
+        </div>
+        <div class="card card-pad" style="margin-bottom:18px">
+          <div class="section-label">Стратегические выводы SWOT</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:12px">
+            <div><div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#377A1C;display:inline-block"></span>SO-стратегия (Использование возможностей)</div><p style="color:var(--text-muted);line-height:1.5;font-size:11px">Режимы ТОР/СПВ в сочетании с переориентацией торговых потоков на АТР создают оптимальные условия для ускоренного внедрения. Позиционирование Владивостока как Smart Port-хаба — приоритет.</p></div>
+            <div><div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#1B7A8A;display:inline-block"></span>WO-стратегия (Преодоление слабостей)</div><p style="color:var(--text-muted);line-height:1.5;font-size:11px">Дефицит IT-кадров требует партнёрства с ДВФУ и региональными вузами. Единое окно таможни снизит операционную нагрузку на 35–40%.</p></div>
+            <div><div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#D4A017;display:inline-block"></span>ST-стратегия (Минимизация угроз)</div><p style="color:var(--text-muted);line-height:1.5;font-size:11px">Импортозамещение ПО через российские TMS/WMS-решения. Диверсификация торговых партнёров (Вьетнам, Индия) снизит концентрационный риск.</p></div>
+            <div><div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#A84B2F;display:inline-block"></span>WT-стратегия (Защитная позиция)</div><p style="color:var(--text-muted);line-height:1.5;font-size:11px">При негативном геополитическом сценарии — переориентация на внутренний рынок транзита через Транссиб. Государственная поддержка нивелирует санкционные риски.</p></div>
+          </div>
+        </div>
+      </div>
+      <div id="pest-section" style="display:none">
+        <div class="pest-grid">
+          <div class="pest-stat"><div class="ps-label" style="color:#1A3A5C">🏛 Политические</div><div class="ps-row"><span>Факторов</span><span>4</span></div><div class="ps-row"><span>Позитивных</span><span style="color:var(--green)">3</span></div><div class="ps-row"><span>Негативных</span><span style="color:var(--rust)">1</span></div><div class="ps-row"><span>Высокая значим.</span><span>3</span></div></div>
+          <div class="pest-stat"><div class="ps-label" style="color:#D4A017">📈 Экономические</div><div class="ps-row"><span>Факторов</span><span>4</span></div><div class="ps-row"><span>Позитивных</span><span style="color:var(--green)">2</span></div><div class="ps-row"><span>Негативных</span><span style="color:var(--rust)">1</span></div><div class="ps-row"><span>Высокая значим.</span><span>1</span></div></div>
+          <div class="pest-stat"><div class="ps-label" style="color:#1B7A8A">👥 Социальные</div><div class="ps-row"><span>Факторов</span><span>4</span></div><div class="ps-row"><span>Позитивных</span><span style="color:var(--green)">2</span></div><div class="ps-row"><span>Негативных</span><span style="color:var(--rust)">2</span></div><div class="ps-row"><span>Высокая значим.</span><span>1</span></div></div>
+          <div class="pest-stat"><div class="ps-label" style="color:#377A1C">💻 Технологические</div><div class="ps-row"><span>Факторов</span><span>4</span></div><div class="ps-row"><span>Позитивных</span><span style="color:var(--green)">2</span></div><div class="ps-row"><span>Негативных</span><span style="color:var(--rust)">1</span></div><div class="ps-row"><span>Высокая значим.</span><span>2</span></div></div>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-header"><div class="section-label">Все факторы PEST-анализа</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Категория</th><th>Фактор</th><th>Воздействие</th><th>Значимость</th></tr></thead>
+              <tbody>
+                <tr><td rowspan="4" style="font-weight:700;color:#1A3A5C;vertical-align:top;padding-top:12px">Политические</td><td>Режимы ТОР и СПВ</td><td><span class="badge badge-pos">Позитивный</span></td><td style="font-weight:700">Высокий</td></tr>
+                <tr><td>Стратегия развития Дальнего Востока</td><td><span class="badge badge-pos">Позитивный</span></td><td style="font-weight:700">Высокий</td></tr>
+                <tr><td>Санкционное давление и ограничения</td><td><span class="badge badge-neg">Негативный</span></td><td style="font-weight:700">Высокий</td></tr>
+                <tr><td>Поддержка РЭЦ экспортных операций</td><td><span class="badge badge-pos">Позитивный</span></td><td>Средний</td></tr>
+                <tr><td rowspan="4" style="font-weight:700;color:#C89A10;vertical-align:top;padding-top:12px">Экономические</td><td>Рост ВРП Приморского края (+2% г/г)</td><td><span class="badge badge-pos">Позитивный</span></td><td>Средний</td></tr>
+                <tr><td>Инфляция и удорожание IT-оборудования</td><td><span class="badge badge-neg">Негативный</span></td><td>Средний</td></tr>
+                <tr><td>Высокий курс CNY — рост тарифов</td><td><span class="badge badge-neu">Нейтральный</span></td><td>Средний</td></tr>
+                <tr><td>Перенаправление торговых потоков на АТР</td><td><span class="badge badge-pos">Позитивный</span></td><td style="font-weight:700">Высокий</td></tr>
+                <tr><td rowspan="4" style="font-weight:700;color:#1B7A8A;vertical-align:top;padding-top:12px">Социальные</td><td>Дефицит IT-кадров на Дальнем Востоке</td><td><span class="badge badge-neg">Негативный</span></td><td style="font-weight:700">Высокий</td></tr>
+                <tr><td>Готовность предприятий к цифровизации &gt;60%</td><td><span class="badge badge-pos">Позитивный</span></td><td>Средний</td></tr>
+                <tr><td>Программы дальневосточного гектара и льгот</td><td><span class="badge badge-pos">Позитивный</span></td><td>Низкий</td></tr>
+                <tr><td>Отток населения с Дальнего Востока</td><td><span class="badge badge-neg">Негативный</span></td><td>Средний</td></tr>
+                <tr><td rowspan="4" style="font-weight:700;color:#377A1C;vertical-align:top;padding-top:12px">Технологические</td><td>Внедрение ЕАИС ВЭД и единого окна</td><td><span class="badge badge-pos">Позитивный</span></td><td style="font-weight:700">Высокий</td></tr>
+                <tr><td>Зависимость от импортного ПО (TMS/WMS)</td><td><span class="badge badge-neg">Негативный</span></td><td style="font-weight:700">Высокий</td></tr>
+                <tr><td>Развитие 5G и IoT в портовой инфраструктуре</td><td><span class="badge badge-pos">Позитивный</span></td><td>Средний</td></tr>
+                <tr><td>Рост кибербезопасности в цепочках поставок</td><td><span class="badge badge-neu">Нейтральный</span></td><td>Средний</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ===== DATA =====
+const YEARS = [2026,2027,2028,2029,2030];
+const REV = { pess:[105,170,250,330,400], base:[155,265,410,555,690], opti:[210,375,590,800,1000] };
+const COSTS = [490,310.8,324.3,342.6,364.2];
+const GROSS = [-45.8,2.6,29.8,43.4,50.7];
+const EBITDA = [-216.1,-17.3,20.9,38.3,47.2];
+const CAPEX_DATA = {
+  labels: ['IT-инфраструктура','ПО TMS/WMS/ERP','Интеграция ЕАИС','Автоматизация ТЛЦ','Обучение','Резерв'],
+  colors: ['#1A3A5C','#1B7A8A','#D4A017','#A84B2F','#377A1C','#4A8FC0'],
+  rows: [
+    [52,9,6,5,4.5],
+    [68,13,9,7,6],
+    [38,8,5,4,3],
+    [62,12,9,7,6],
+    [20,6,4,3,2.5],
+    [24,4.8,3.3,2.6,2.2]
+  ],
+  totals: [76.5,103,58,96,35.5,36.9]
+};
+const OPEX_DATA = {
+  labels: ['Персонал','Облачные сервисы','Поддержка ПО','Маркетинг АТР/РЭЦ','Административные'],
+  colors: ['#1A3A5C','#1B7A8A','#D4A017','#A84B2F','#377A1C'],
+  rows: [
+    [138,156,172,186,200],
+    [26,30,34,38,42],
+    [16,18,20,22,24],
+    [22,28,34,38,42],
+    [24,26,28,30,32]
+  ],
+  totals: [852,170,100,164,140]
+};
+const EXPORT_W = [0,1.8,4.2,7.5,13.0];
+const EXPORT_A = [0,3.2,8.5,16.0,27.5];
+const CONT_B   = [0,15,40,80,130];
+const CONT_A   = [0,28,75,160,270];
+
+// ===== CHART DEFAULTS =====
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+Chart.defaults.font.size = 11;
+const gridColor = () => getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#DDE3EC';
+const textColor = () => getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#5A6A7A';
+
+function baseAxes() {
+  return {
+    x: { grid:{ color: gridColor(), lineWidth:0.8 }, ticks:{ color: textColor() } },
+    y: { grid:{ color: gridColor(), lineWidth:0.8 }, ticks:{ color: textColor() } }
+  };
+}
+function baseLegend() { return { labels:{ color: textColor(), boxWidth:10, padding:12, usePointStyle:true } }; }
+function baseTip()    { return { backgroundColor:'rgba(255,255,255,0.97)', borderColor:'#DDE3EC', borderWidth:1, titleColor:'#1A2B3C', bodyColor:'#5A6A7A', padding:10 }; }
+
+let charts = {};
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+// ===== OVERVIEW CHARTS =====
+let currentScenario = 'base';
+
+function buildRevenueChart() {
+  destroyChart('revenue');
+  const ctx = document.getElementById('chartRevenue').getContext('2d');
+  const sc = currentScenario;
+  const col = {pess:'#A84B2F', base:'#1B7A8A', opti:'#377A1C'}[sc];
+  charts['revenue'] = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: YEARS,
+      datasets:[
+        { label:'Выручка', data: REV[sc], borderColor: col, backgroundColor: col+'22', fill:true, tension:0.35, pointRadius:4, borderWidth:2 },
+        { label:'Затраты (CAPEX+OPEX)', data: COSTS, borderColor:'#A84B2F', borderDash:[6,3], backgroundColor:'#A84B2F11', fill:true, tension:0.35, pointRadius:3, borderWidth:1.5 }
+      ]
+    },
+    options:{ responsive:true, plugins:{ legend: baseLegend(), tooltip: baseTip() }, scales: baseAxes() }
+  });
+}
+
+function buildMarginChart(canvasId) {
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  charts[canvasId] = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: YEARS,
+      datasets:[
+        { label:'Валовая маржа', data: GROSS, borderColor:'#1B7A8A', backgroundColor:'#1B7A8A22', fill:false, tension:0.35, pointRadius:4, borderWidth:2 },
+        { label:'EBITDA маржа',  data: EBITDA, borderColor:'#D4A017', backgroundColor:'#D4A01722', fill:false, tension:0.35, pointRadius:4, borderWidth:2 }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend: baseLegend(), tooltip: baseTip(), annotation:{ annotations:{ zero:{ type:'line', yMin:0, yMax:0, borderColor:'#999', borderWidth:1, borderDash:[4,3] } } } },
+      scales:{ ...baseAxes(), y:{ ...baseAxes().y, ticks:{ ...baseAxes().y.ticks, callback: v => v+'%' } } }
+    }
+  });
+}
+
+function switchScenario(sc) {
+  currentScenario = sc;
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.scenario-btn.'+sc).classList.add('active');
+  buildRevenueChart();
+}
+
+// ===== FINANCE CHARTS =====
+let currentFinTab = 'capex';
+
+function buildFinCharts() {
+  const d = currentFinTab === 'capex' ? CAPEX_DATA : OPEX_DATA;
+  destroyChart('finBar'); destroyChart('finPie');
+
+  // Stacked bar
+  const ctxB = document.getElementById('chartFinBar').getContext('2d');
+  charts['finBar'] = new Chart(ctxB, {
+    type:'bar',
+    data:{
+      labels: YEARS,
+      datasets: d.labels.map((lbl,i) => ({
+        label: lbl, data: d.rows[i], backgroundColor: d.colors[i], stack:'a',
+        borderRadius: i === d.labels.length-1 ? {topLeft:3,topRight:3} : 0
+      }))
+    },
+    options:{ responsive:true, plugins:{ legend: baseLegend(), tooltip: baseTip() }, scales:{ ...baseAxes(), x:{ ...baseAxes().x, stacked:true }, y:{ ...baseAxes().y, stacked:true } } }
+  });
+
+  // Pie
+  const ctxP = document.getElementById('chartFinPie').getContext('2d');
+  charts['finPie'] = new Chart(ctxP, {
+    type:'doughnut',
+    data:{ labels: d.labels, datasets:[{ data: d.totals, backgroundColor: d.colors, borderWidth:2, borderColor:'#fff', hoverOffset:6 }] },
+    options:{ responsive:true, plugins:{ legend:{ display:false }, tooltip: baseTip() }, cutout:'55%' }
+  });
+
+  // Table
+  buildFinTable(d);
+  document.getElementById('fin-bar-label').textContent = (currentFinTab==='capex'?'CAPEX':'OPEX') + ' по статьям (млн ₽)';
+  document.getElementById('fin-pie-label').textContent = 'Структура '+(currentFinTab==='capex'?'CAPEX':'OPEX')+' (5 лет)';
+  document.getElementById('fin-table-label').textContent = 'Детальная таблица '+(currentFinTab==='capex'?'CAPEX':'OPEX')+' (млн ₽)';
+}
+
+function buildFinTable(d) {
+  const t = document.getElementById('finTable');
+  const totRow = currentFinTab==='capex' ? [264,52.8,36.3,28.6,24.2,405.9] : [226,258,288,314,340,1426];
+  let html = `<thead><tr><th>Статья</th>${YEARS.map(y=>`<th>${y}</th>`).join('')}<th>Итого</th></tr></thead><tbody>`;
+  d.labels.forEach((lbl,i) => {
+    html += `<tr><td>${lbl}</td>${d.rows[i].map(v=>`<td>${v}</td>`).join('')}<td class="td-total">${d.totals[i]}</td></tr>`;
+  });
+  html += `<tr class="total-row"><td>ИТОГО</td>${totRow.slice(0,5).map(v=>`<td class="td-total">${v}</td>`).join('')}<td class="td-total">${totRow[5]}</td></tr>`;
+  html += '</tbody>';
+  t.innerHTML = html;
+}
+
+function switchFinTab(tab, btn) {
+  currentFinTab = tab;
+  document.querySelectorAll('#page-finance .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildFinCharts();
+}
+
+// ===== SCENARIOS =====
+function buildScenarioCharts() {
+  destroyChart('allScen'); destroyChart('margin2');
+  const ctxA = document.getElementById('chartAllScenarios').getContext('2d');
+  charts['allScen'] = new Chart(ctxA, {
+    type:'line',
+    data:{
+      labels: YEARS,
+      datasets:[
+        { label:'Пессимистичный', data: REV.pess, borderColor:'#A84B2F', backgroundColor:'#A84B2F15', fill:true, tension:0.35, pointRadius:3, borderWidth:1.8 },
+        { label:'Базовый',        data: REV.base, borderColor:'#1B7A8A', backgroundColor:'#1B7A8A18', fill:true, tension:0.35, pointRadius:3, borderWidth:2 },
+        { label:'Оптимистичный',  data: REV.opti, borderColor:'#377A1C', backgroundColor:'#377A1C15', fill:true, tension:0.35, pointRadius:3, borderWidth:1.8 },
+        { label:'Затраты (CAPEX+OPEX)', data: COSTS, borderColor:'#999', borderDash:[6,3], fill:false, tension:0.35, pointRadius:2, borderWidth:1.5 }
+      ]
+    },
+    options:{ responsive:true, plugins:{ legend: baseLegend(), tooltip: baseTip() }, scales: baseAxes() }
+  });
+  buildMarginChart('chartMargin2');
+}
+
+// ===== EXPORT =====
+function buildExportCharts() {
+  destroyChart('export'); destroyChart('container');
+  const ctxE = document.getElementById('chartExport').getContext('2d');
+  charts['export'] = new Chart(ctxE, {
+    type:'line',
+    data:{
+      labels: YEARS,
+      datasets:[
+        { label:'С автоматизацией', data: EXPORT_A, borderColor:'#377A1C', backgroundColor:'#377A1C20', fill:true, tension:0.35, pointRadius:4, borderWidth:2 },
+        { label:'Без автоматизации', data: EXPORT_W, borderColor:'#1B7A8A', borderDash:[5,3], backgroundColor:'#1B7A8A12', fill:true, tension:0.35, pointRadius:3, borderWidth:1.5 }
+      ]
+    },
+    options:{ responsive:true, plugins:{ legend: baseLegend(), tooltip: baseTip() }, scales: baseAxes() }
+  });
+  const ctxC = document.getElementById('chartContainer').getContext('2d');
+  charts['container'] = new Chart(ctxC, {
+    type:'bar',
+    data:{
+      labels: YEARS,
+      datasets:[
+        { label:'Базовый', data: CONT_B, backgroundColor:'#1B7A8A', borderRadius:4 },
+        { label:'С автоматизацией', data: CONT_A, backgroundColor:'#377A1C', borderRadius:4 }
+      ]
+    },
+    options:{ responsive:true, plugins:{ legend: baseLegend(), tooltip: baseTip() }, scales: baseAxes() }
+  });
+}
+
+// ===== NAVIGATION =====
+const pageTitles = {
+  overview:'Инвестиционный обзор',
+  finance:'CAPEX / OPEX',
+  scenarios:'Сценарии выручки',
+  export:'Экспортный потенциал',
+  infra:'Инфраструктура и МТК',
+  strategic:'SWOT / PEST'
+};
+
+function showPage(id, linkEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  if(linkEl) linkEl.classList.add('active');
+  document.getElementById('topbar-title').textContent = pageTitles[id] || id;
+  if(id==='finance')   buildFinCharts();
+  if(id==='scenarios') buildScenarioCharts();
+  if(id==='export')    buildExportCharts();
+  return false;
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = isDark ? '🌙' : '☀️';
+  // Rebuild visible charts with updated colors
+  setTimeout(() => {
+    const active = document.querySelector('.page.active');
+    if(active) {
+      const id = active.id.replace('page-','');
+      if(id==='overview')  { buildRevenueChart(); buildMarginChart('chartMargin'); }
+      if(id==='finance')   buildFinCharts();
+      if(id==='scenarios') buildScenarioCharts();
+      if(id==='export')    buildExportCharts();
+    }
+  }, 50);
+}
+
+function switchStrTab(tab, btn) {
+  document.querySelectorAll('#page-strategic .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('swot-section').style.display = tab==='swot' ? '' : 'none';
+  document.getElementById('pest-section').style.display = tab==='pest' ? '' : 'none';
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', () => {
+  buildRevenueChart();
+  buildMarginChart('chartMargin');
+});
+</script>
+</body>
+</html>
